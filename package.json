@@ -1,0 +1,29 @@
+{
+  "name": "bridge",
+  "version": "2.0.0",
+  "description": "Design in Figma with Claude Code. Stable WebSocket bridge with auto-reconnect, multi-library support, watch mode, and strong error feedback.",
+  "main": "server/server.js",
+  "bin": {
+    "bridge": "./cli/bridge.js"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "ws": "^8.17.0"
+  },
+  "keywords": [
+    "figma",
+    "claude",
+    "design-system",
+    "bridge",
+    "mcp",
+    "figma-plugin"
+  ],
+  "license": "MIT",
+  "author": "Yummy Labs <hello@yummy-labs.com> (https://yummy-labs.com)"
+}

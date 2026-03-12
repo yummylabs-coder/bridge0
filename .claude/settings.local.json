@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__filesystem__directory_tree",
+      "mcp__filesystem__read_text_file",
+      "Bash(find /Users/alexandrelherbette/Downloads/bridge0 -type f \\\\\\( -name \"*.js\" -o -name \"*.json\" -o -name \"*.md\" -o -name \"*.html\" -o -name \"*.sh\" \\\\\\) ! -path \"*/node_modules/*\" -exec wc -l {} +)",
+      "Bash(node -e \"new Function\\(require\\(''fs''\\).readFileSync\\(''extract/extract-variables.js'',''utf8''\\)\\)\")",
+      "Bash(for f:*)",
+      "Bash(do echo:*)",
+      "Bash(node -c \"$f\")",
+      "Bash(done)",
+      "Bash(do printf:*)",
+      "Bash(node -e \"new Function\\(require\\(''fs''\\).readFileSync\\(''plugin/code.js'',''utf8''\\)\\)\")",
+      "mcp__filesystem__list_directory",
+      "Bash(node -c cli/utils.js)",
+      "Bash(node -c cli/review.js)",
+      "Bash(node -c cli/dark-mode.js)",
+      "Bash(node -c cli/templates.js)",
+      "Bash(node -c cli/responsive.js)",
+      "Bash(node -c cli/export.js)",
+      "Bash(node -c cli/snapshots.js)",
+      "Bash(node -c cli/bridge.js)",
+      "Bash(node -c cli/scaffold.js)",
+      "Bash(node -c cli/create-ds.js)",
+      "Bash(node -c server/server.js)"
+    ]
+  }
+}

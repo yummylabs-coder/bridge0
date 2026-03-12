@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 12px;
+    background: #1e1e1e;
+    color: #e5e5e5;
+    padding: 16px;
+    min-height: 420px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .wordmark {
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+    color: #F5E642;
+  }
+  .version { color: #666; font-size: 10px; font-family: monospace; }
+
+  .status-card {
+    background: #2a2a2a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .status-row { display: flex; align-items: center; gap: 8px; }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .dot.connected { background: #34C759; box-shadow: 0 0 6px rgba(52,199,89,.5); }
+  .dot.connecting { background: #FF9F0A; animation: pulse 1s infinite; }
+  .dot.disconnected { background: #FF453A; }
+  .dot.error { background: #FF453A; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .status-label { font-weight: 600; font-size: 12px; }
+  .status-sub { font-size: 10px; color: #666; margin-top: 2px; margin-left: 16px; }
+
+  .client-id {
+    font-family: monospace;
+    font-size: 10px;
+    color: #F5E642;
+    background: rgba(245,230,66,.1);
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-top: 6px;
+    display: none;
+  }
+  .client-id.visible { display: block; }
+
+  .watch-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: #0A84FF;
+    background: rgba(10,132,255,.1);
+    border: 1px solid rgba(10,132,255,.2);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-top: 6px;
+    display: none;
+  }
+  .watch-badge.visible { display: inline-flex; }
+  .watch-dot { width: 5px; height: 5px; border-radius: 50%; background: #0A84FF; animation: pulse 1.2s infinite; }
+
+  .log {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: monospace;
+    font-size: 10px;
+    line-height: 1.7;
+    color: #888;
+    max-height: 180px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+  .log-line { display: flex; gap: 6px; }
+  .log-time { color: #444; flex-shrink: 0; }
+  .log-msg.success { color: #34C759; }
+  .log-msg.error { color: #FF453A; }
+  .log-msg.info { color: #0A84FF; }
+  .log-msg.warn { color: #FF9F0A; }
+
+  .btn {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #333;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: #F5E642; color: #111; border-color: #F5E642; }
+  .btn-primary:hover { background: #d4c534; }
+  .btn-ghost { background: transparent; color: #888; margin-top: 6px; }
+  .btn-ghost:hover { background: #2a2a2a; color: #e5e5e5; }
+
+  .footer { color: #444; font-size: 10px; text-align: center; margin-top: 12px; }
+  .footer a { color: #666; text-decoration: none; }
+  .footer a:hover { color: #888; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="wordmark">Bridge</div>
+  <div class="version">v2.0</div>
+</div>
+
+<div class="status-card">
+  <div class="status-row">
+    <div class="dot connecting" id="dot"></div>
+    <div class="status-label" id="statusLabel">Connecting...</div>
+  </div>
+  <div class="status-sub" id="statusSub">Waiting for Bridge server on :9001</div>
+  <div class="client-id" id="clientId"></div>
+  <div class="watch-badge" id="watchBadge">
+    <div class="watch-dot"></div>
+    Watch mode active
+  </div>
+</div>
+
+<div class="log" id="log">
+  <div class="log-line"><span class="log-time">--:--:--</span><span class="log-msg">Starting Bridge plugin...</span></div>
+</div>
+
+<button class="btn btn-primary" id="reconnectBtn">Reconnect</button>
+<button class="btn btn-ghost" id="closeBtn">Close plugin</button>
+
+<div class="footer">
+  Bridge by <a href="https://yummy-labs.com" target="_blank">Yummy Labs</a>
+</div>
+
+<script>
+  const dot = document.getElementById('dot');
+  const label = document.getElementById('statusLabel');
+  const sub = document.getElementById('statusSub');
+  const clientIdEl = document.getElementById('clientId');
+  const watchBadge = document.getElementById('watchBadge');
+  const log = document.getElementById('log');
+
+  function addLog(msg, type = '') {
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${type}">${msg}</span>`;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+    // Keep last 50 lines
+    while (log.children.length > 50) log.removeChild(log.firstChild);
+  }
+
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+    if (!msg) return;
+
+    switch (msg.type) {
+      case 'STATUS':
+        dot.className = `dot ${msg.status}`;
+        if (msg.status === 'connected') {
+          label.textContent = 'Connected';
+          sub.textContent = 'Ready to receive commands from Claude Code';
+          addLog('Connected to Bridge server', 'success');
+        } else if (msg.status === 'connecting') {
+          label.textContent = msg.attempts > 0 ? `Reconnecting… (attempt ${msg.attempts})` : 'Connecting…';
+          sub.textContent = 'Looking for Bridge server on :9001';
+        } else if (msg.status === 'disconnected') {
+          label.textContent = 'Disconnected';
+          sub.textContent = `Code ${msg.code}. Will retry automatically.`;
+          addLog(`Disconnected (code ${msg.code})`, 'error');
+          clientIdEl.classList.remove('visible');
+        } else if (msg.status === 'error') {
+          label.textContent = 'Connection error';
+          sub.textContent = msg.message || 'Check that bridge server is running';
+          addLog(msg.message || 'Connection error', 'error');
+        }
+        break;
+
+      case 'CLIENT_ID':
+        clientIdEl.textContent = `client: ${msg.clientId}`;
+        clientIdEl.classList.add('visible');
+        addLog(`Assigned client ID: ${msg.clientId}`, 'info');
+        break;
+
+      case 'RECONNECT':
+        addLog(`Reconnecting in ${(msg.delay/1000).toFixed(1)}s…`, 'warn');
+        break;
+
+      case 'WATCH':
+        watchBadge.classList.toggle('visible', msg.active);
+        addLog(msg.active ? 'Watch mode started' : 'Watch mode stopped', 'info');
+        break;
+    }
+  };
+
+  document.getElementById('reconnectBtn').onclick = () => {
+    addLog('Manual reconnect triggered…', 'warn');
+    parent.postMessage({ pluginMessage: { type: 'RECONNECT' } }, '*');
+  };
+  document.getElementById('closeBtn').onclick = () => {
+    parent.postMessage({ pluginMessage: { type: 'CLOSE' } }, '*');
+  };
+</script>
+</body>
+</html>
